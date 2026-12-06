@@ -2272,147 +2272,148 @@ Module Impressoes
                 vMensangem += sWhere & vbNewLine
             End If
 
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql += "select * from" & vbNewLine
-            sql += "(select nvl(c.no_liberacao,0) no_liberacao," & vbNewLine
-            sql += "       nvl(c.id_viagem,0) id_viagem," & vbNewLine
-            sql += "       nvl(c.no_sequencia,0) no_sequencia," & vbNewLine
-            sql += "       c.hr_entrada," & vbNewLine
-            sql += "       c.hr_saida," & vbNewLine
-            sql += "       nvl(t.cd_fornec,0) cd_fornec," & vbNewLine
-            sql += "       nvl(t.de_fornec,0) de_fornec," & vbNewLine
-            sql += "       nvl(c.cd_upnivel1,0) cd_upnivel1," & vbNewLine
-            sql += "       nvl(u.de_upnivel1,0) de_upnivel1," & vbNewLine
-            sql += "       nvl(r.cd_equipto,0) cd_equipto," & vbNewLine
-            sql += "       nvl(r.cd_tp_recurso,0) cd_tp_recurso," & vbNewLine
-            sql += "       nvl(c.qt_distancia,0) qt_distancia," & vbNewLine
-            sql += "       nvl(c.qt_bruto,0) qt_bruto," & vbNewLine
-            sql += "       nvl(c.qt_tara,0) qt_tara," & vbNewLine
-            sql += "       nvl(c.qt_liquido,0) qt_liquido" & vbNewLine
-            sql += "from apt_cargas c" & vbNewLine
-            sql += "inner join apt_cargas_rec r on c.instancia = r.instancia and c.no_liberacao = r.no_liberacao" & vbNewLine
-            sql += "inner join equiptos e on e.cd_equipto = r.cd_equipto" & vbNewLine
-            sql += "inner join transporta p on p.cd_transp = e.cd_transp" & vbNewLine
-            sql += "inner join upnivel1 u on u.cd_upnivel1 = c.cd_upnivel1" & vbNewLine
-            sql += "inner join fornecs t on t.cd_fornec = u.cd_fornec" & vbNewLine
-            sql += "where  c.instancia = '" & vGlobal.vInstLogin & "'" & vbNewLine
-            sql += "" & sWhere & vbNewLine
-            sql += "  and  c.fg_status in ('C','P')" & vbNewLine
-            sql += "  and  r.cd_tp_recurso in ('CM','CT'))" & vbNewLine
-            sql += "pivot (" & vbNewLine
-            sql += "      max(cd_equipto)" & vbNewLine
-            sql += "  for cd_tp_recurso in ('CM' as CM,'CT' as CT))" & vbNewLine
-            sql += "order by no_sequencia"
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select * from")
+            sql.AppendLine("(select nvl(c.no_liberacao,0) no_liberacao,")
+            sql.AppendLine("       nvl(c.id_viagem,0) id_viagem,")
+            sql.AppendLine("       nvl(c.no_sequencia,0) no_sequencia,")
+            sql.AppendLine("       c.hr_entrada,")
+            sql.AppendLine("       c.hr_saida,")
+            sql.AppendLine("       nvl(t.cd_fornec,0) cd_fornec,")
+            sql.AppendLine("       nvl(t.de_fornec,0) de_fornec,")
+            sql.AppendLine("       nvl(c.cd_upnivel1,0) cd_upnivel1,")
+            sql.AppendLine("       nvl(u.de_upnivel1,0) de_upnivel1,")
+            sql.AppendLine("       nvl(r.cd_equipto,0) cd_equipto,")
+            sql.AppendLine("       nvl(r.cd_tp_recurso,0) cd_tp_recurso,")
+            sql.AppendLine("       nvl(c.qt_distancia,0) qt_distancia,")
+            sql.AppendLine("       nvl(c.qt_bruto,0) qt_bruto,")
+            sql.AppendLine("       nvl(c.qt_tara,0) qt_tara,")
+            sql.AppendLine("       nvl(c.qt_liquido,0) qt_liquido")
+            sql.AppendLine("from apt_cargas c")
+            sql.AppendLine("inner join apt_cargas_rec r on c.instancia = r.instancia and c.no_liberacao = r.no_liberacao")
+            sql.AppendLine("inner join equiptos e on e.cd_equipto = r.cd_equipto")
+            sql.AppendLine("inner join transporta p on p.cd_transp = e.cd_transp")
+            sql.AppendLine("inner join upnivel1 u on u.cd_upnivel1 = c.cd_upnivel1")
+            sql.AppendLine("inner join fornecs t on t.cd_fornec = u.cd_fornec")
+            sql.AppendLine("where  c.instancia = '" & vGlobal.vInstLogin & "'")
+            sql.AppendLine("" & sWhere)
+            sql.AppendLine("  and  c.fg_status in ('C','P')")
+            sql.AppendLine("  and  r.cd_tp_recurso in ('CM','CT'))")
+            sql.AppendLine("pivot (")
+            sql.AppendLine("      max(cd_equipto)")
+            sql.AppendLine("  for cd_tp_recurso in ('CM' as CM,'CT' as CT))")
+            sql.AppendLine("order by no_sequencia")
 
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                sNoSequencia = rs("no_sequencia")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        sNoSequencia = rs("no_sequencia")
 
-                If sNoSequencia = 1 Then
-                    sNoSequencia1 = rs("no_sequencia")
-                    sLiberacao1 = rs("no_liberacao")
-                    If Not IsDBNull(rs("id_viagem")) Then
-                        sViagem = rs("id_viagem")
-                    Else
-                        sViagem = " "
-                    End If
-                    sCaminhao = rs("CM")
-                    'sPlaca = FBuscaPlaca(sCaminhao, sLiberacao1)
-                    'sPlaca = cadequiptos(sCaminhao).no_placa
-                    sCdFunc = FBuscaMotorista(sCaminhao, sLiberacao1, "D")
-                    nTamMotorista = sCdFunc.Length
-                    If nTamMotorista > 28 Then
-                        sCdFunc = sCdFunc.Substring(0, 28)
-                    End If
-                    sMotorista = FBuscaMotorista(sCaminhao, sLiberacao1, "C")
-                    sEntrada = rs("hr_entrada")
-                    HrInicial = Convert.ToDateTime(sEntrada)
-                    DtHrIniPeriodo = HrInicial.ToString("dd/MM/yyyy") & " " & hrFechamento
-                    HrFinal = Convert.ToDateTime(DtHrIniPeriodo)
-                    HrFinal = HrFinal.AddHours(24).AddSeconds(-1)
-                    DtHrFinalPeriodo = HrFinal.ToString("dd/MM/yyyy HH:mm:ss")
-                    sSaida = rs("hr_saida")
-                    sPesoBruto1 = rs("qt_bruto")
-                    sPesoTara1 = rs("qt_tara")
-                    sPesoNeto1 = rs("qt_liquido")
-                    sCdNivel1_1 = rs("cd_upnivel1") & " " & cadupnivel1(rs("cd_upnivel1")).de_upnivel1
-                    nTamNivel1_1 = sCdNivel1_1.Length
-                    If nTamNivel1_1 > 33 Then
-                        sCdNivel1_1 = sCdNivel1_1.Substring(0, 33)
-                    End If
-                    sCdFornec1 = cadupnivel1(rs("cd_upnivel1")).de_fornec
-                    nTamForn1_1 = sCdFornec1.Length
-                    If nTamForn1_1 > 28 Then
-                        sCdFornec1 = sCdFornec1.Substring(0, 28)
-                    End If
-                ElseIf sNoSequencia = 2 Then
-                    sNoSequencia2 = rs("no_sequencia")
-                    sLiberacao2 = rs("no_liberacao")
-                    If IsDBNull(rs("CT")) Then
-                        sCarreta2 = FBuscaCarretaLiberacao(sLiberacao2)
-                    Else
-                        sCarreta2 = rs("CT")
-                    End If
-                    sPesoBruto2 = rs("qt_bruto")
-                    sPesoTara2 = rs("qt_tara")
-                    sPesoNeto2 = rs("qt_liquido")
-                    sCdNivel1_2 = rs("cd_upnivel1") & " " & cadupnivel1(rs("cd_upnivel1")).de_upnivel1
-                    nTamNivel1_2 = sCdNivel1_2.Length
-                    If nTamNivel1_2 > 33 Then
-                        sCdNivel1_2 = sCdNivel1_2.Substring(0, 33)
-                    End If
-                    sCdFornec2 = cadupnivel1(rs("cd_upnivel1")).de_fornec
-                    nTamForn1_2 = sCdFornec2.Length
-                    If nTamForn1_2 > 28 Then
-                        sCdFornec2 = sCdFornec2.Substring(0, 28)
-                    End If
-                ElseIf sNoSequencia = 3 Then
-                    sNoSequencia3 = rs("no_sequencia")
-                    sLiberacao3 = rs("no_liberacao")
-                    If IsDBNull(rs("CT")) Then
-                        sCarreta3 = FBuscaCarretaLiberacao(sLiberacao3)
-                    Else
-                        sCarreta3 = rs("CT")
-                    End If
-                    sPesoBruto3 = rs("qt_bruto")
-                    sPesoTara3 = rs("qt_tara")
-                    sPesoNeto3 = rs("qt_liquido")
-                    sCdNivel1_3 = rs("cd_upnivel1") & " " & cadupnivel1(rs("cd_upnivel1")).de_upnivel1
-                    nTamNivel1_3 = sCdNivel1_3.Length
-                    If nTamNivel1_3 > 33 Then
-                        sCdNivel1_3 = sCdNivel1_3.Substring(0, 33)
-                    End If
-                    sCdFornec3 = cadupnivel1(rs("cd_upnivel1")).de_fornec
-                    nTamForn1_3 = sCdFornec3.Length
-                    If nTamForn1_3 > 28 Then
-                        sCdFornec3 = sCdFornec3.Substring(0, 28)
-                    End If
-                ElseIf sNoSequencia = 4 Then
-                    sNoSequencia4 = rs("no_sequencia")
-                    sLiberacao4 = rs("no_liberacao")
-                    If IsDBNull(rs("CT")) Then
-                        sCarreta4 = FBuscaCarretaLiberacao(sLiberacao4)
-                    Else
-                        sCarreta4 = rs("CT")
-                    End If
-                    sPesoBruto4 = rs("qt_bruto")
-                    sPesoTara4 = rs("qt_tara")
-                    sPesoNeto4 = rs("qt_liquido")
-                    sCdNivel1_4 = rs("cd_upnivel1") & " " & cadupnivel1(rs("cd_upnivel1")).de_upnivel1
-                    nTamNivel1_4 = sCdNivel1_4.Length
-                    If nTamNivel1_4 > 33 Then
-                        sCdNivel1_4 = sCdNivel1_4.Substring(0, 33)
-                    End If
-                    sCdFornec4 = cadupnivel1(rs("cd_upnivel1")).de_fornec
-                    nTamForn1_4 = sCdFornec4.Length
-                    If nTamForn1_4 > 28 Then
-                        sCdFornec4 = sCdFornec4.Substring(0, 28)
-                    End If
-                End If
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+                        If sNoSequencia = 1 Then
+                            sNoSequencia1 = rs("no_sequencia")
+                            sLiberacao1 = rs("no_liberacao")
+                            If Not IsDBNull(rs("id_viagem")) Then
+                                sViagem = rs("id_viagem")
+                            Else
+                                sViagem = " "
+                            End If
+                            sCaminhao = rs("CM")
+                            'sPlaca = FBuscaPlaca(sCaminhao, sLiberacao1)
+                            'sPlaca = cadequiptos(sCaminhao).no_placa
+                            sCdFunc = FBuscaMotorista(sCaminhao, sLiberacao1, "D")
+                            nTamMotorista = sCdFunc.Length
+                            If nTamMotorista > 28 Then
+                                sCdFunc = sCdFunc.Substring(0, 28)
+                            End If
+                            sMotorista = FBuscaMotorista(sCaminhao, sLiberacao1, "C")
+                            sEntrada = rs("hr_entrada")
+                            HrInicial = Convert.ToDateTime(sEntrada)
+                            DtHrIniPeriodo = HrInicial.ToString("dd/MM/yyyy") & " " & hrFechamento
+                            HrFinal = Convert.ToDateTime(DtHrIniPeriodo)
+                            HrFinal = HrFinal.AddHours(24).AddSeconds(-1)
+                            DtHrFinalPeriodo = HrFinal.ToString("dd/MM/yyyy HH:mm:ss")
+                            sSaida = rs("hr_saida")
+                            sPesoBruto1 = rs("qt_bruto")
+                            sPesoTara1 = rs("qt_tara")
+                            sPesoNeto1 = rs("qt_liquido")
+                            sCdNivel1_1 = rs("cd_upnivel1") & " " & cadupnivel1(rs("cd_upnivel1")).de_upnivel1
+                            nTamNivel1_1 = sCdNivel1_1.Length
+                            If nTamNivel1_1 > 33 Then
+                                sCdNivel1_1 = sCdNivel1_1.Substring(0, 33)
+                            End If
+                            sCdFornec1 = cadupnivel1(rs("cd_upnivel1")).de_fornec
+                            nTamForn1_1 = sCdFornec1.Length
+                            If nTamForn1_1 > 28 Then
+                                sCdFornec1 = sCdFornec1.Substring(0, 28)
+                            End If
+                        ElseIf sNoSequencia = 2 Then
+                            sNoSequencia2 = rs("no_sequencia")
+                            sLiberacao2 = rs("no_liberacao")
+                            If IsDBNull(rs("CT")) Then
+                                sCarreta2 = FBuscaCarretaLiberacao(sLiberacao2)
+                            Else
+                                sCarreta2 = rs("CT")
+                            End If
+                            sPesoBruto2 = rs("qt_bruto")
+                            sPesoTara2 = rs("qt_tara")
+                            sPesoNeto2 = rs("qt_liquido")
+                            sCdNivel1_2 = rs("cd_upnivel1") & " " & cadupnivel1(rs("cd_upnivel1")).de_upnivel1
+                            nTamNivel1_2 = sCdNivel1_2.Length
+                            If nTamNivel1_2 > 33 Then
+                                sCdNivel1_2 = sCdNivel1_2.Substring(0, 33)
+                            End If
+                            sCdFornec2 = cadupnivel1(rs("cd_upnivel1")).de_fornec
+                            nTamForn1_2 = sCdFornec2.Length
+                            If nTamForn1_2 > 28 Then
+                                sCdFornec2 = sCdFornec2.Substring(0, 28)
+                            End If
+                        ElseIf sNoSequencia = 3 Then
+                            sNoSequencia3 = rs("no_sequencia")
+                            sLiberacao3 = rs("no_liberacao")
+                            If IsDBNull(rs("CT")) Then
+                                sCarreta3 = FBuscaCarretaLiberacao(sLiberacao3)
+                            Else
+                                sCarreta3 = rs("CT")
+                            End If
+                            sPesoBruto3 = rs("qt_bruto")
+                            sPesoTara3 = rs("qt_tara")
+                            sPesoNeto3 = rs("qt_liquido")
+                            sCdNivel1_3 = rs("cd_upnivel1") & " " & cadupnivel1(rs("cd_upnivel1")).de_upnivel1
+                            nTamNivel1_3 = sCdNivel1_3.Length
+                            If nTamNivel1_3 > 33 Then
+                                sCdNivel1_3 = sCdNivel1_3.Substring(0, 33)
+                            End If
+                            sCdFornec3 = cadupnivel1(rs("cd_upnivel1")).de_fornec
+                            nTamForn1_3 = sCdFornec3.Length
+                            If nTamForn1_3 > 28 Then
+                                sCdFornec3 = sCdFornec3.Substring(0, 28)
+                            End If
+                        ElseIf sNoSequencia = 4 Then
+                            sNoSequencia4 = rs("no_sequencia")
+                            sLiberacao4 = rs("no_liberacao")
+                            If IsDBNull(rs("CT")) Then
+                                sCarreta4 = FBuscaCarretaLiberacao(sLiberacao4)
+                            Else
+                                sCarreta4 = rs("CT")
+                            End If
+                            sPesoBruto4 = rs("qt_bruto")
+                            sPesoTara4 = rs("qt_tara")
+                            sPesoNeto4 = rs("qt_liquido")
+                            sCdNivel1_4 = rs("cd_upnivel1") & " " & cadupnivel1(rs("cd_upnivel1")).de_upnivel1
+                            nTamNivel1_4 = sCdNivel1_4.Length
+                            If nTamNivel1_4 > 33 Then
+                                sCdNivel1_4 = sCdNivel1_4.Substring(0, 33)
+                            End If
+                            sCdFornec4 = cadupnivel1(rs("cd_upnivel1")).de_fornec
+                            nTamForn1_4 = sCdFornec4.Length
+                            If nTamForn1_4 > 28 Then
+                                sCdFornec4 = sCdFornec4.Substring(0, 28)
+                            End If
+                        End If
+                    End While
+                End Using
+            End Using
 
             For i = 1 To 4
                 If i = 1 And sNoSequencia1 = 1 Then
@@ -2774,38 +2775,39 @@ Module Impressoes
 
             cdCarretas = " "
 
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "select c.no_liberacao,c.no_analise," & vbNewLine &
-                  "       r.cd_tp_recurso," & vbNewLine &
-                  "       r.cd_operador," & vbNewLine &
-                  "       r.cd_equipto," & vbNewLine &
-                  "       c.hr_entrada," & vbNewLine &
-                  "       f.cd_fren_tran || f.de_fren_tran frente" & vbNewLine &
-                  "  from apt_cargas c inner join apt_cargas_rec r" & vbNewLine &
-                  "    on r.no_liberacao = c.no_liberacao" & vbNewLine &
-                  "   and r.instancia = c.instancia" & vbNewLine &
-                  "    inner join  frentransp f" & vbNewLine &
-                  "    on f.cd_fren_tran = c.cd_fren_tran" & vbNewLine &
-                  "   and r.cd_tp_recurso in ('CM', 'CT')" & vbNewLine &
-                  "   and c.fg_impressao_impureza is null" & vbNewLine &
-                  "   and c.fg_analise = 'S'" & vbNewLine &
-                  "   and rownum = 1"
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                noLiberacao = rs("no_liberacao")
-                noAnalise = rs("no_analise")
-                hrEntrada = rs("hr_entrada")
-                cdFrenTran = rs("frente")
-                If rs("cd_tp_recurso") = "CM" Then
-                    cdCaminhao = rs("cd_equipto")
-                    cdMotorista = rs("cd_operador")
-                ElseIf rs("cd_tp_recurso") = "CT" Then
-                    cdCarretas = rs("cd_equipto")
-                End If
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select c.no_liberacao,c.no_analise,")
+            sql.AppendLine("       r.cd_tp_recurso,")
+            sql.AppendLine("       r.cd_operador,")
+            sql.AppendLine("       r.cd_equipto,")
+            sql.AppendLine("       c.hr_entrada,")
+            sql.AppendLine("       f.cd_fren_tran || f.de_fren_tran frente")
+            sql.AppendLine("  from apt_cargas c inner join apt_cargas_rec r")
+            sql.AppendLine("    on r.no_liberacao = c.no_liberacao")
+            sql.AppendLine("   and r.instancia = c.instancia")
+            sql.AppendLine("    inner join  frentransp f")
+            sql.AppendLine("    on f.cd_fren_tran = c.cd_fren_tran")
+            sql.AppendLine("   and r.cd_tp_recurso in ('CM', 'CT')")
+            sql.AppendLine("   and c.fg_impressao_impureza is null")
+            sql.AppendLine("   and c.fg_analise = 'S'")
+            sql.AppendLine("   and rownum = 1")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        noLiberacao = rs("no_liberacao")
+                        noAnalise = rs("no_analise")
+                        hrEntrada = rs("hr_entrada")
+                        cdFrenTran = rs("frente")
+                        If rs("cd_tp_recurso") = "CM" Then
+                            cdCaminhao = rs("cd_equipto")
+                            cdMotorista = rs("cd_operador")
+                        ElseIf rs("cd_tp_recurso") = "CT" Then
+                            cdCarretas = rs("cd_equipto")
+                        End If
+                    End While
+                End Using
+            End Using
 
             AtualizaTablacargas(noLiberacao)
 
@@ -2846,25 +2848,26 @@ Module Impressoes
 
             Dim noLiberacao, noAnalise As String
 
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "select c.no_liberacao,c.no_analise,r.cd_tp_recurso,r.cd_operador," & vbNewLine &
-                  "r.cd_equipto, c.hr_entrada,f.cd_fren_tran || f.de_fren_tran frente" & vbNewLine &
-                  "from apt_cargas c inner join apt_cargas_rec r" & vbNewLine &
-                  "  on  r.no_liberacao = c.no_liberacao" & vbNewLine &
-                  "inner join frentransp f" & vbNewLine &
-                  "  on  f.cd_fren_tran = c.cd_fren_tran" & vbNewLine &
-                  "  And r.cd_tp_recurso in ('CM','CT')" & vbNewLine &
-                  "  And c.fg_analise = 'S'" & vbNewLine &
-                  "  and c.fg_impressao_impureza is null" & vbNewLine &
-                  "  and rownum = 1"
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                noLiberacao = rs("no_liberacao")
-                noAnalise = rs("no_analise")
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select c.no_liberacao,c.no_analise,r.cd_tp_recurso,r.cd_operador,")
+            sql.AppendLine("r.cd_equipto, c.hr_entrada,f.cd_fren_tran || f.de_fren_tran frente")
+            sql.AppendLine("from apt_cargas c inner join apt_cargas_rec r")
+            sql.AppendLine("  on  r.no_liberacao = c.no_liberacao")
+            sql.AppendLine("inner join frentransp f")
+            sql.AppendLine("  on  f.cd_fren_tran = c.cd_fren_tran")
+            sql.AppendLine("  And r.cd_tp_recurso in ('CM','CT')")
+            sql.AppendLine("  And c.fg_analise = 'S'")
+            sql.AppendLine("  and c.fg_impressao_impureza is null")
+            sql.AppendLine("  and rownum = 1")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        noLiberacao = rs("no_liberacao")
+                        noAnalise = rs("no_analise")
+                    End While
+                End Using
+            End Using
 
             AtualizaTablacargas(noLiberacao)
 
@@ -2904,26 +2907,27 @@ Module Impressoes
 
         Dim noLiberacao, noAnalise As String
 
-        Dim sql As String
-        Dim rs As OracleDataReader
-        sql = "select c.no_liberacao,c.no_analise, r.cd_tp_recurso,r.cd_operador," & vbNewLine &
-                  "r.cd_equipto, c.hr_entrada,f.cd_fren_tran || f.de_fren_tran frente" & vbNewLine &
-                  "from apt_cargas c inner join apt_cargas_rec r" & vbNewLine &
-                  "  on  r.no_liberacao = c.no_liberacao" & vbNewLine &
-                  "inner join frentransp f" & vbNewLine &
-                  "  on  f.cd_fren_tran = c.cd_fren_tran" & vbNewLine &
-                  "  And r.cd_tp_recurso in ('CM','CT')" & vbNewLine &
-                  "  And c.fg_analise = 'S'" & vbNewLine &
-                  "" & sWhere & vbNewLine &
-                  "  and c.fg_impressao_impureza is null" & vbNewLine &
-                  "  and rownum = 1"
-        rs = fCmd(sql).ExecuteReader
-        While rs.Read
-            noLiberacao = rs("no_liberacao")
-            noAnalise = rs("no_analise")
-        End While
-        fCmd(sql).Dispose()
-        rs.Close()
+        Dim sql As New StringBuilder
+        sql.Clear()
+        sql.AppendLine("select c.no_liberacao,c.no_analise, r.cd_tp_recurso,r.cd_operador,")
+        sql.AppendLine("r.cd_equipto, c.hr_entrada,f.cd_fren_tran || f.de_fren_tran frente")
+        sql.AppendLine("from apt_cargas c inner join apt_cargas_rec r")
+        sql.AppendLine("  on  r.no_liberacao = c.no_liberacao")
+        sql.AppendLine("inner join frentransp f")
+        sql.AppendLine("  on  f.cd_fren_tran = c.cd_fren_tran")
+        sql.AppendLine("  And r.cd_tp_recurso in ('CM','CT')")
+        sql.AppendLine("  And c.fg_analise = 'S'")
+        sql.AppendLine("" & sWhere)
+        sql.AppendLine("  and c.fg_impressao_impureza is null")
+        sql.AppendLine("  and rownum = 1")
+        Using cmd As OracleCommand = fCmd(sql.ToString)
+            Using rs As OracleDataReader = cmd.ExecuteReader
+                While rs.Read
+                    noLiberacao = rs("no_liberacao")
+                    noAnalise = rs("no_analise")
+                End While
+            End Using
+        End Using
 
         AtualizaTablacargas(noLiberacao)
 
@@ -3916,21 +3920,22 @@ Module Impressoes
     Public Function FUltimaViagem(nCaminhao As Integer, sStatusCarga As String, tblcargas As String, tblrecursos As String)
         Try
             Dim result As String = Nothing
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = $"select max(C.no_liberacao) no_liberacao from {tblcargas} c, {tblrecursos} r" & vbNewLine
-            sql += "where c.instancia = r.instancia" & vbNewLine
-            sql += "  and c.no_liberacao = r.no_liberacao" & vbNewLine
-            sql += "  and r.cd_tp_recurso = 'CM'" & vbNewLine
-            sql += "  and r.cd_equipto = " & nCaminhao & vbNewLine
-            sql += "  and c.instancia = '" & vInstLogin & "'" & vbNewLine
-            sql += "  and c.fg_status in ('" & sStatusCarga.ToString.Replace(",", "','") & "')"
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                result = rs("no_liberacao")
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine($"select max(C.no_liberacao) no_liberacao from {tblcargas} c, {tblrecursos} r")
+            sql.AppendLine("where c.instancia = r.instancia")
+            sql.AppendLine("  and c.no_liberacao = r.no_liberacao")
+            sql.AppendLine("  and r.cd_tp_recurso = 'CM'")
+            sql.AppendLine("  and r.cd_equipto = " & nCaminhao)
+            sql.AppendLine("  and c.instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and c.fg_status in ('" & sStatusCarga.ToString.Replace(",", "','") & "')")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        result = rs("no_liberacao")
+                    End While
+                End Using
+            End Using
             If result <> Nothing Then
                 Return result
             Else
@@ -4161,8 +4166,8 @@ Module Impressoes
     Private Function FBuscaNiveisPrd(Pesagem, Nivel, Tipo) As String
         Try
             Dim result As String = Nothing
-            Dim sql As String
-            Dim rs As OracleDataReader
+            Dim sql As New StringBuilder
+            sql.Clear()
             Dim swhere As String = Nothing
 
             If Nivel = "1" And Tipo = "O" Then
@@ -4180,21 +4185,22 @@ Module Impressoes
             End If
 
 
-            sql = "select" & swhere & "resultado from outr_pesagens_prd" & vbNewLine &
-                  "where instancia = '" & vGlobal.vInstLogin & "'" & vbNewLine &
-                  "  and no_pesagem = " & Pesagem & ""
+            sql.AppendLine("select" & swhere & "resultado from outr_pesagens_prd")
+            sql.AppendLine("where instancia = '" & vGlobal.vInstLogin & "'")
+            sql.AppendLine("  and no_pesagem = " & Pesagem & "")
 
             fGravaLogDebug("***[Inicio - FBuscaNiveisPrd]***", "LOG_DEBUG")
-            fGravaLogDebug(sql, "LOG_DEBUG")
+            fGravaLogDebug(sql.ToString, "LOG_DEBUG")
             fGravaLogDebug("***[Fim - FBuscaNiveisPrd]***", "LOG_DEBUG")
 
 
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                result = rs("resultado")
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        result = rs("resultado")
+                    End While
+                End Using
+            End Using
 
             If result <> Nothing Then
                 Return result
@@ -4243,8 +4249,8 @@ Module Impressoes
     Private Function FBuscaRecursoPrd(Pesagem, TpRecurso, Dado) As String
         Try
             Dim result As String = Nothing
-            Dim sql As String
-            Dim rs As OracleDataReader
+            Dim sql As New StringBuilder
+            sql.Clear()
 
             Dim swhere As String
             If Dado = "EQ" Then
@@ -4253,17 +4259,18 @@ Module Impressoes
                 swhere = " nvl(cd_operador,0) "
             End If
 
-            sql = "select" & swhere & "resultado from outr_pesagens_rec" & vbNewLine &
-                  "where instancia = '" & vGlobal.vInstLogin & "'" & vbNewLine &
-                  "  and no_pesagem = " & Pesagem & vbNewLine &
-                  "  and cd_tp_recurso = '" & TpRecurso & "'"
+            sql.AppendLine("select" & swhere & "resultado from outr_pesagens_rec")
+            sql.AppendLine("where instancia = '" & vGlobal.vInstLogin & "'")
+            sql.AppendLine("  and no_pesagem = " & Pesagem)
+            sql.AppendLine("  and cd_tp_recurso = '" & TpRecurso & "'")
 
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                result = rs("resultado")
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        result = rs("resultado")
+                    End While
+                End Using
+            End Using
             If result <> Nothing Then
                 Return result
             Else
@@ -4414,29 +4421,30 @@ Module Impressoes
     Private Function FTotalEquiptoExtSaida(operador, hrInicial, hrFinal) As String
         Try
             Dim result As String = Nothing
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql += "select sum(qt_liquido) - (sum(desc_impur) + sum(desc_sacar)) qt_liquido" & vbNewLine
-            sql += "  from (select r.qt_liquido," & vbNewLine
-            sql += "               nvl(c.pe_desc_impur, 0) / 100 pe_impur," & vbNewLine
-            sql += "               nvl(c.pe_desc_sacar, 0) / 100 pe_sacar," & vbNewLine
-            sql += "               r.qt_liquido * (nvl(c.pe_desc_impur, 0) / 100) desc_impur," & vbNewLine
-            sql += "               r.qt_liquido * (nvl(c.pe_desc_sacar, 0) / 100) desc_sacar" & vbNewLine
-            sql += "from apt_cargas c" & vbNewLine
-            sql += "inner join apt_cargas_rec r on c.instancia = r.instancia and c.no_liberacao = r.no_liberacao" & vbNewLine
-            sql += " where r.cd_operador = " & operador & vbNewLine
-            sql += "   and r.instancia = '" & vGlobal.vInstLogin & "'" & vbNewLine
-            sql += "   and c.hr_entrada between" & vbNewLine
-            sql += "   to_date('" & hrInicial & "', 'dd/mm/yyyy hh24:mi:ss') and" & vbNewLine
-            sql += "   to_date('" & hrFinal & "', 'dd/mm/yyyy hh24:mi:ss')" & vbNewLine
-            sql += "   and r.cd_tp_recurso = 'CM')"
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select sum(qt_liquido) - (sum(desc_impur) + sum(desc_sacar)) qt_liquido")
+            sql.AppendLine("  from (select r.qt_liquido,")
+            sql.AppendLine("               nvl(c.pe_desc_impur, 0) / 100 pe_impur,")
+            sql.AppendLine("               nvl(c.pe_desc_sacar, 0) / 100 pe_sacar,")
+            sql.AppendLine("               r.qt_liquido * (nvl(c.pe_desc_impur, 0) / 100) desc_impur,")
+            sql.AppendLine("               r.qt_liquido * (nvl(c.pe_desc_sacar, 0) / 100) desc_sacar")
+            sql.AppendLine("from apt_cargas c")
+            sql.AppendLine("inner join apt_cargas_rec r on c.instancia = r.instancia and c.no_liberacao = r.no_liberacao")
+            sql.AppendLine(" where r.cd_operador = " & operador)
+            sql.AppendLine("   and r.instancia = '" & vGlobal.vInstLogin & "'")
+            sql.AppendLine("   and c.hr_entrada between")
+            sql.AppendLine("   to_date('" & hrInicial & "', 'dd/mm/yyyy hh24:mi:ss') and")
+            sql.AppendLine("   to_date('" & hrFinal & "', 'dd/mm/yyyy hh24:mi:ss')")
+            sql.AppendLine("   and r.cd_tp_recurso = 'CM')")
 
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                result = rs("qt_liquido")
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        result = rs("qt_liquido")
+                    End While
+                End Using
+            End Using
 
             If result = Nothing Then
                 Return 0
@@ -4520,19 +4528,20 @@ Module Impressoes
     Private Function FBuscaCarretaLiberacao(NoLiberacao) As String
         Try
             Dim result As String
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql += "select cd_equipto from apt_cargas_rec" & vbNewLine
-            sql += "where instancia = '" & vInstLogin & "'" & vbNewLine
-            sql += "  and no_liberacao = " & NoLiberacao & vbNewLine
-            sql += "  and cd_tp_recurso = 'CT'"
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select cd_equipto from apt_cargas_rec")
+            sql.AppendLine("where instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and no_liberacao = " & NoLiberacao)
+            sql.AppendLine("  and cd_tp_recurso = 'CT'")
 
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                result = rs("cd_equipto")
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        result = rs("cd_equipto")
+                    End While
+                End Using
+            End Using
             If result = Nothing Then
                 result = 0
             End If
@@ -4594,12 +4603,12 @@ Module Impressoes
     End Function
 
     Private Sub AtualizaTablacargas(noLiberacao)
-        Dim sql As String
-        Dim rs As OracleDataReader
-        sql = "update apt_cargas set fg_impressao_impureza = 'S' where no_liberacao = " & noLiberacao & ""
-        rs = fCmd(sql).ExecuteReader
-        fCmd(sql).Dispose()
-        rs.Close()
+        Dim sql As New StringBuilder
+        sql.Clear()
+        sql.AppendLine("update apt_cargas set fg_impressao_impureza = 'S' where no_liberacao = " & noLiberacao & "")
+        Using cmd As OracleCommand = fCmd(sql.ToString)
+            cmd.ExecuteNonQuery()
+        End Using
     End Sub
 
     Private Function fPesoBrutoBolAnl(noLiberacao As Integer, tblcargas As String) As Integer?
@@ -4627,21 +4636,20 @@ Module Impressoes
 
     Private Function FEquipAbastec(CdEquipto) As Boolean
         Try
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql += "select * from equiptos" & vbNewLine
-            sql += "where cd_equipto = " & CdEquipto & ""
-            sql += "  and fg_abastec = 'S'"
-            rs = fCmd(sql).ExecuteReader
-            If rs.HasRows = True Then
-                fCmd(sql).Dispose()
-                rs.Close()
-                Return True
-            Else
-                fCmd(sql).Dispose()
-                rs.Close()
-                Return False
-            End If
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select * from equiptos")
+            sql.AppendLine("where cd_equipto = " & CdEquipto & "")
+            sql.AppendLine("  and fg_abastec = 'S'")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    If rs.HasRows = True Then
+                        Return True
+                    Else
+                        Return False
+                    End If
+                End Using
+            End Using
         Catch ex As Exception
 
         End Try
@@ -4649,17 +4657,17 @@ Module Impressoes
 
     Public Sub AtualizaDespachoOCImpresso(IdDespacho)
         Try
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "update lt_despachos" & vbNewLine &
-                  "set pfg_ordem_carga = 'S'" & vbNewLine &
-                  "where instancia = '" & vInstLogin & "'" & vbNewLine &
-                  "  and id_despacho = " & IdDespacho & "" & vbNewLine &
-                  "  and pfg_ordem_carga is null"
-            vGlobal.vMensangem += sql & vbNewLine
-            rs = fCmd(sql).ExecuteReader
-            fCmd(sql).Dispose()
-            rs.Close()
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("update lt_despachos")
+            sql.AppendLine("set pfg_ordem_carga = 'S'")
+            sql.AppendLine("where instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and id_despacho = " & IdDespacho & "")
+            sql.AppendLine("  and pfg_ordem_carga is null")
+            vGlobal.vMensangem += sql.ToString & vbNewLine
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                cmd.ExecuteNonQuery()
+            End Using
         Catch ex As Exception
             vGlobal.vMensangem += ex.ToString
             fGravaError("frmReimpressao", "AtualizaDespachoOCImpresso", vGlobal.vMensangem, "LOG_ERROR")
@@ -4670,18 +4678,19 @@ Module Impressoes
     Private Function fEquiptoPesagem(noLiberacao, tpRecurso)
         Try
             Dim result As String = Nothing
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "select cd_equipto from apt_cargas_rec" & vbNewLine &
-                  "where instancia = '" & vInstLogin & "'" & vbNewLine &
-                  "  and cd_tp_recurso = '" & tpRecurso & "'" & vbNewLine &
-                  "  and no_liberacao = " & noLiberacao & ""
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                    result = rs("cd_equipto")
-                End While
-                fCmd(sql).Dispose()
-                rs.Close()
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select cd_equipto from apt_cargas_rec")
+            sql.AppendLine("where instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and cd_tp_recurso = '" & tpRecurso & "'")
+            sql.AppendLine("  and no_liberacao = " & noLiberacao & "")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                            result = rs("cd_equipto")
+                        End While
+                End Using
+            End Using
             If result <> Nothing Then
                 Return result
             ElseIf result = Nothing Then

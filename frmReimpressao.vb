@@ -411,49 +411,48 @@ Public Class frmReimpressao
     Public Function FVerifPesagProd() As Boolean
         Try
             Dim result As String = Nothing
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "select * from outr_pesagens" & vbNewLine
-            sql += "where instancia = '" & vGlobal.vInstLogin & "'" & vbNewLine
-            sql += "  and pfg_impr_extrato = 'N'" & vbNewLine
-            sql += "  and fg_status = 'C'"
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select * from outr_pesagens")
+            sql.AppendLine("where instancia = '" & vGlobal.vInstLogin & "'")
+            sql.AppendLine("  and pfg_impr_extrato = 'N'")
+            sql.AppendLine("  and fg_status = 'C'")
 
-            rs = fCmd(sql).ExecuteReader
-            'vGlobal.gn20 = 0
-            If rs.HasRows = True Then
-                While rs.Read
-                    vGlobal.gn20 = rs("no_pesagem")
-                End While
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    'vGlobal.gn20 = 0
+                    If rs.HasRows = True Then
+                        While rs.Read
+                            vGlobal.gn20 = rs("no_pesagem")
+                        End While
 
-                fCmd(sql).Dispose()
-                rs.Close()
 
-                If vGlobal.sCliente = "BUDEGUER" Then
-                    If FPesagemBalanza(vGlobal.gn20, vNomePc) = True Then
-                        If vGlobal.gn20 > 0 Then
-                            AtualizaOutrPesagens(vGlobal.gn20)
+                        If vGlobal.sCliente = "BUDEGUER" Then
+                            If FPesagemBalanza(vGlobal.gn20, vNomePc) = True Then
+                                If vGlobal.gn20 > 0 Then
+                                    AtualizaOutrPesagens(vGlobal.gn20)
+                                End If
+                                Return True
+                            Else
+                                If vGlobal.gn20 > 0 Then
+                                    AtualizaOutrPesagens(vGlobal.gn20)
+                                End If
+                                Return False
+                            End If
+                        Else
+                            If vGlobal.gn20 > 0 Then
+                                AtualizaOutrPesagens(vGlobal.gn20)
+                            End If
+                            Return True
                         End If
-                        Return True
                     Else
                         If vGlobal.gn20 > 0 Then
                             AtualizaOutrPesagens(vGlobal.gn20)
                         End If
                         Return False
                     End If
-                Else
-                    If vGlobal.gn20 > 0 Then
-                        AtualizaOutrPesagens(vGlobal.gn20)
-                    End If
-                    Return True
-                End If
-            Else
-                fCmd(sql).Dispose()
-                rs.Close()
-                If vGlobal.gn20 > 0 Then
-                    AtualizaOutrPesagens(vGlobal.gn20)
-                End If
-                Return False
-            End If
+                End Using
+            End Using
         Catch ex As Exception
 
         End Try
@@ -712,19 +711,19 @@ Public Class frmReimpressao
 
     Public Sub AtualizaBolAnl_Laredo(noLiberacao)
         Try
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "update apt_cargas" & vbNewLine &
-                  "set fg_impr_bolanl = 'S'" & vbNewLine &
-                  "where fg_impr_bolanl = 'N'" & vbNewLine &
-                  "  and instancia = '" & vInstLogin & "'" & vbNewLine &
-                  "  and no_liberacao = " & noLiberacao & ""
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("update apt_cargas")
+            sql.AppendLine("set fg_impr_bolanl = 'S'")
+            sql.AppendLine("where fg_impr_bolanl = 'N'")
+            sql.AppendLine("  and instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and no_liberacao = " & noLiberacao & "")
             fGravaLogDebug("***[Inicio AtualizaBolAnl_Laredo]***", "LOG_DEBUG")
-            fGravaLogDebug(sql, "LOG_DEBUG")
+            fGravaLogDebug(sql.ToString, "LOG_DEBUG")
             fGravaLogDebug("***[Final AtualizaBolAnl_Laredo]***", "LOG_DEBUG")
-            rs = fCmd(sql).ExecuteReader
-            fCmd(sql).Dispose()
-            rs.Close()
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                cmd.ExecuteNonQuery()
+            End Using
         Catch ex As Exception
             vGlobal.vMensangem += ex.ToString
             fGravaError("frmReimpressao", "AtualizaBolAnl_Laredo", vGlobal.vMensangem, "LOG_ERROR")
@@ -1076,18 +1075,18 @@ Public Class frmReimpressao
                 swhere = " "
             End If
 
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "update apt_cargas" & vbNewLine &
-                  "set pfg_impr_extr_saida = 'S'" & vbNewLine &
-                  "where pfg_impr_extr_saida is null" & vbNewLine &
-                  "  and instancia = '" & vInstLogin & "'" & vbNewLine &
-                  "  and id_viagem = " & idViagem & "" & vbNewLine &
-                  "" & swhere & ""
-            vGlobal.vMensangem += sql & vbNewLine
-            rs = fCmd(sql).ExecuteReader
-            fCmd(sql).Dispose()
-            rs.Close()
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("update apt_cargas")
+            sql.AppendLine("set pfg_impr_extr_saida = 'S'")
+            sql.AppendLine("where pfg_impr_extr_saida is null")
+            sql.AppendLine("  and instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and id_viagem = " & idViagem & "")
+            sql.AppendLine("" & swhere & "")
+            vGlobal.vMensangem += sql.ToString & vbNewLine
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                cmd.ExecuteNonQuery()
+            End Using
         Catch ex As Exception
             vGlobal.vMensangem += ex.ToString
             fGravaError("frmReimpressao", "AtualizaExtratoSaida_Balcanes", vGlobal.vMensangem, "LOG_ERROR")
@@ -1336,96 +1335,97 @@ Public Class frmReimpressao
             Dim sDtEmissao, sHoraEmissao, sNoOrdemCarga, sFazenda, sFornecedor, sFrenteColheita, sCaminhao, sPrestador As String
             Dim sNoQueima, sCartoes, sMensagem, sCdEquipto As String
 
-            Dim sql As String
-            Dim rs As OracleDataReader
+            Dim sql As New StringBuilder
+            sql.Clear()
 
-            sql = "select ld.id_despacho," & vbNewLine &
-                  "       to_char(ld.dthr_inicio,'dd/mm/yyyy') data," & vbNewLine &
-                  "       to_char(ld.dthr_inicio,'hh24:mi:ss') hora," & vbNewLine &
-                  "       fn.cd_fornec||'-'||fn.de_fornec fornecedor," & vbNewLine &
-                  "       ft.cd_fren_tran||'-'||ft.de_fren_tran frente," & vbNewLine &
-                  "       e.cd_equipto||'-'||e.no_placa veiculo,e.cd_equipto," & vbNewLine &
-                  "       tt.cd_transp||'-'||tt.de_transp prestador," & vbNewLine &
-                  "       trim(u1.cd_upnivel1)||'-'||u1.de_upnivel1 fazenda," & vbNewLine &
-                  "       llc.no_queima" & vbNewLine &
-                  "from lt_despachos ld, lt_liberacao_carreg llc," & vbNewLine &
-                  "     pminstancias pi , equiptos e ," & vbNewLine &
-                  "     queima_he qh, queima_de qd, frentransp ft, sistcolh sc," & vbNewLine &
-                  "     upnivel1 u1, fornecs fn, transporta tt" & vbNewLine &
-                  "where tt.cd_transp = e.cd_transp" & vbNewLine &
-                  "  and fn.cd_fornec = u1.cd_fornec" & vbNewLine &
-                  "  and u1.cd_upnivel1 = qd.cd_upnivel1" & vbNewLine &
-                  "  and sc.cd_sist_colh = llc.cd_sist_colh" & vbNewLine &
-                  "  and ft.cd_fren_tran = llc.cd_fren_tran" & vbNewLine &
-                  "  and qh.no_queima = llc.no_queima" & vbNewLine &
-                  "  and qh.no_queima = qd.no_queima" & vbNewLine &
-                  "  and e.cd_equipto = ld.cd_equipto" & vbNewLine &
-                  "  and pi.instancia = ld.instancia" & vbNewLine &
-                  "  and ld.id_liberacao = llc.id_liberacao" & vbNewLine &
-                  "  and pi.instancia = '" & vInstLogin & "'" & vbNewLine &
-                  "  and ld.fg_status = 'A' and ld.pfg_ordem_carga is null"
+            sql.AppendLine("select ld.id_despacho,")
+            sql.AppendLine("       to_char(ld.dthr_inicio,'dd/mm/yyyy') data,")
+            sql.AppendLine("       to_char(ld.dthr_inicio,'hh24:mi:ss') hora,")
+            sql.AppendLine("       fn.cd_fornec||'-'||fn.de_fornec fornecedor,")
+            sql.AppendLine("       ft.cd_fren_tran||'-'||ft.de_fren_tran frente,")
+            sql.AppendLine("       e.cd_equipto||'-'||e.no_placa veiculo,e.cd_equipto,")
+            sql.AppendLine("       tt.cd_transp||'-'||tt.de_transp prestador,")
+            sql.AppendLine("       trim(u1.cd_upnivel1)||'-'||u1.de_upnivel1 fazenda,")
+            sql.AppendLine("       llc.no_queima")
+            sql.AppendLine("from lt_despachos ld, lt_liberacao_carreg llc,")
+            sql.AppendLine("     pminstancias pi , equiptos e ,")
+            sql.AppendLine("     queima_he qh, queima_de qd, frentransp ft, sistcolh sc,")
+            sql.AppendLine("     upnivel1 u1, fornecs fn, transporta tt")
+            sql.AppendLine("where tt.cd_transp = e.cd_transp")
+            sql.AppendLine("  and fn.cd_fornec = u1.cd_fornec")
+            sql.AppendLine("  and u1.cd_upnivel1 = qd.cd_upnivel1")
+            sql.AppendLine("  and sc.cd_sist_colh = llc.cd_sist_colh")
+            sql.AppendLine("  and ft.cd_fren_tran = llc.cd_fren_tran")
+            sql.AppendLine("  and qh.no_queima = llc.no_queima")
+            sql.AppendLine("  and qh.no_queima = qd.no_queima")
+            sql.AppendLine("  and e.cd_equipto = ld.cd_equipto")
+            sql.AppendLine("  and pi.instancia = ld.instancia")
+            sql.AppendLine("  and ld.id_liberacao = llc.id_liberacao")
+            sql.AppendLine("  and pi.instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and ld.fg_status = 'A' and ld.pfg_ordem_carga is null")
 
-            vGlobal.vMensangem += sql & vbNewLine
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                If Not IsDBNull(rs("id_despacho")) Then
-                    sNoOrdemCarga = rs("id_despacho")
-                    vGlobal.sValor01 = sNoOrdemCarga
-                Else
-                    sNoOrdemCarga = Nothing
-                End If
+            vGlobal.vMensangem += sql.ToString & vbNewLine
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        If Not IsDBNull(rs("id_despacho")) Then
+                            sNoOrdemCarga = rs("id_despacho")
+                            vGlobal.sValor01 = sNoOrdemCarga
+                        Else
+                            sNoOrdemCarga = Nothing
+                        End If
 
-                If Not IsDBNull(rs("data")) Then
-                    sDtEmissao = rs("data")
-                Else
-                    sDtEmissao = Nothing
-                End If
-                If Not IsDBNull(rs("hora")) Then
-                    sHoraEmissao = rs("hora")
-                Else
-                    sHoraEmissao = Nothing
-                End If
-                If Not IsDBNull(rs("fazenda")) Then
-                    sFazenda = rs("fazenda")
-                Else
-                    sFazenda = Nothing
-                End If
-                If Not IsDBNull(rs("fornecedor")) Then
-                    sFornecedor = rs("fornecedor")
-                Else
-                    sFornecedor = Nothing
-                End If
-                If Not IsDBNull(rs("frente")) Then
-                    sFrenteColheita = rs("frente")
-                Else
-                    sFrenteColheita = Nothing
-                End If
-                If Not IsDBNull(rs("veiculo")) Then
-                    sCaminhao = rs("veiculo")
-                    sCdEquipto = rs("cd_equipto")
-                Else
-                    sCaminhao = Nothing
-                    sCdEquipto = 0
-                End If
-                If Not IsDBNull(rs("prestador")) Then
-                    sPrestador = rs("prestador")
-                Else
-                    sPrestador = Nothing
-                End If
-                If Not IsDBNull(rs("no_queima")) Then
-                    sNoQueima = rs("no_queima")
-                Else
-                    sNoQueima = Nothing
-                End If
-                If Not IsDBNull(fListaCartoes(sNoQueima)) Then
-                    sCartoes = fListaCartoes(sNoQueima)
-                Else
-                    sCartoes = Nothing
-                End If
+                        If Not IsDBNull(rs("data")) Then
+                            sDtEmissao = rs("data")
+                        Else
+                            sDtEmissao = Nothing
+                        End If
+                        If Not IsDBNull(rs("hora")) Then
+                            sHoraEmissao = rs("hora")
+                        Else
+                            sHoraEmissao = Nothing
+                        End If
+                        If Not IsDBNull(rs("fazenda")) Then
+                            sFazenda = rs("fazenda")
+                        Else
+                            sFazenda = Nothing
+                        End If
+                        If Not IsDBNull(rs("fornecedor")) Then
+                            sFornecedor = rs("fornecedor")
+                        Else
+                            sFornecedor = Nothing
+                        End If
+                        If Not IsDBNull(rs("frente")) Then
+                            sFrenteColheita = rs("frente")
+                        Else
+                            sFrenteColheita = Nothing
+                        End If
+                        If Not IsDBNull(rs("veiculo")) Then
+                            sCaminhao = rs("veiculo")
+                            sCdEquipto = rs("cd_equipto")
+                        Else
+                            sCaminhao = Nothing
+                            sCdEquipto = 0
+                        End If
+                        If Not IsDBNull(rs("prestador")) Then
+                            sPrestador = rs("prestador")
+                        Else
+                            sPrestador = Nothing
+                        End If
+                        If Not IsDBNull(rs("no_queima")) Then
+                            sNoQueima = rs("no_queima")
+                        Else
+                            sNoQueima = Nothing
+                        End If
+                        If Not IsDBNull(fListaCartoes(sNoQueima)) Then
+                            sCartoes = fListaCartoes(sNoQueima)
+                        Else
+                            sCartoes = Nothing
+                        End If
 
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+                    End While
+                End Using
+            End Using
             Dim descrempresa As String = cadempresas(cadparametros(("GERAIS", "CD_EMPRESA")))
             If Not IsDBNull(descrempresa) Then
                 vGlobal.sNomeEmpresa = descrempresa

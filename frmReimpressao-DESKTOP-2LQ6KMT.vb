@@ -27,29 +27,30 @@ Public Class frmReimpressao
 
             cdCarretas = " "
 
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "select c.no_liberacao,r.cd_tp_recurso,r.cd_func," & vbNewLine &
-                  "r.cd_equipto, c.hr_entrada,f.cd_fren_tran || f.de_fren_tran frente" & vbNewLine &
-                  "from apt_cargas c, apt_cargas_rec r, frentransp f" & vbNewLine &
-                  "where r.no_liberacao = c.no_liberacao" & vbNewLine &
-                  "f.cd_fren_tran = c.cd_fren_tran" & vbNewLine &
-                  "  And r.cd_tp_recurso in ('CM','CT')" & vbNewLine &
-                  "  and c.fg_impresso_impureza is null"
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                noLiberacao = rs("no_liberacao")
-                hrEntrada = rs("hr_entrada")
-                cdFrenTran = rs("frente")
-                If rs("cd_tp_recurso") = "CM" Then
-                    cdCaminhao = rs("cd_equipto")
-                    cdMotorista = rs("cd_func")
-                ElseIf rs("cd_tp_recurso") = "CT" Then
-                    cdCarretas = rs("cd_equipto")
-                End If
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Dim sql As New System.Text.StringBuilder
+            sql.Clear()
+            sql.AppendLine("select c.no_liberacao,r.cd_tp_recurso,r.cd_func,")
+            sql.AppendLine("r.cd_equipto, c.hr_entrada,f.cd_fren_tran || f.de_fren_tran frente")
+            sql.AppendLine("from apt_cargas c, apt_cargas_rec r, frentransp f")
+            sql.AppendLine("where r.no_liberacao = c.no_liberacao")
+            sql.AppendLine("f.cd_fren_tran = c.cd_fren_tran")
+            sql.AppendLine("  And r.cd_tp_recurso in ('CM','CT')")
+            sql.AppendLine("  and c.fg_impresso_impureza is null")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        noLiberacao = rs("no_liberacao")
+                        hrEntrada = rs("hr_entrada")
+                        cdFrenTran = rs("frente")
+                        If rs("cd_tp_recurso") = "CM" Then
+                            cdCaminhao = rs("cd_equipto")
+                            cdMotorista = rs("cd_func")
+                        ElseIf rs("cd_tp_recurso") = "CT" Then
+                            cdCarretas = rs("cd_equipto")
+                        End If
+                    End While
+                End Using
+            End Using
 
             AtualizaTablacargas(noLiberacao)
             'vGlobal.sNomeEmpresa = "Ingenio Laredo"
@@ -93,12 +94,12 @@ Public Class frmReimpressao
     End Sub
 
     Private Sub AtualizaTablacargas(noLiberacao)
-        Dim sql As String
-        Dim rs As OracleDataReader
-        sql = "update apt_cargas set fg_impresso_impureza = 'S' where no_liberacao = " & noLiberacao & ""
-        rs = fCmd(sql).ExecuteReader
-        fCmd(sql).Dispose()
-        rs.Close()
+        Dim sql As New System.Text.StringBuilder
+        sql.Clear()
+        sql.AppendLine("update apt_cargas set fg_impresso_impureza = 'S' where no_liberacao = " & noLiberacao & "")
+        Using cmd As OracleCommand = fCmd(sql.ToString)
+            cmd.ExecuteNonQuery()
+        End Using
     End Sub
 
     Private Sub PrintPesagProdutos_PrintPage(sender As Object, e As Printing.PrintPageEventArgs) Handles PrintPesagProdutos.PrintPage
@@ -111,85 +112,88 @@ Public Class frmReimpressao
 
             Dim nStringProduto As Integer
 
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "select o.instancia,lpad(o.no_pesagem,10,0) no_pesagem, o.no_pesagem pesagem," & vbNewLine &
-                  "       o.hr_entrada,o.hr_saida,o.fg_pesag_es," & vbNewLine &
-                  "       tm.cd_tp_mov || '-' || tm.de_tp_mov tipo_transacao," & vbNewLine &
-                  "       case" & vbNewLine &
-                  "         when o.fg_tp_pesag = 'P' then" & vbNewLine &
-                  "          'P - Prod.Acabados'" & vbNewLine &
-                  "         when o.fg_tp_pesag = 'A' then" & vbNewLine &
-                  "          'A - Açúcar'" & vbNewLine &
-                  "         when o.fg_tp_pesag = 'T' then" & vbNewLine &
-                  "          'T - Insumos-Resíduos'" & vbNewLine &
-                  "         when o.fg_tp_pesag = 'M' then" & vbNewLine &
-                  "          'M - Mudas de Cana'" & vbNewLine &
-                  "         when o.fg_tp_pesag = 'O' then" & vbNewLine &
-                  "          'O - Outros'" & vbNewLine &
-                  "       end fg_tp_pesagem," & vbNewLine &
-                  "       op.cd_origem || ' - ' || dp.de_deposito deposito," & vbNewLine &
-                  "       op.cd_destino || ' - ' || dt.de_destinat destino," & vbNewLine &
-                  "       o.cd_fornec || '-' || cf.de_fornec fornec," & vbNewLine &
-                  "       o.cd_transport || '-' || tp.de_transport transportadora," & vbNewLine &
-                  "       o.caminhao,o.motorista," & vbNewLine &
-                  "       nvl(o.reboque,0) reboque_1," & vbNewLine &
-                  "       nvl(o.reboque_2,0) reboque_2," & vbNewLine &
-                  "       nvl(o.reboque_3,0) reboque_3," & vbNewLine &
-                  "       o.cd_produto || '-' || p.de_produto produto," & vbNewLine &
-                  "       op.qt_produto,o.qt_peso1,o.qt_peso2,o.qt_pesoliq," & vbNewLine &
-                  "       o.qt_peso_emb,nvl(o.no_ordem_car,' ') no_ordem_car,nvl(o.de_observacao,' ') observacao,o.cd_usuario" & vbNewLine &
-                  "  from outr_pesagens o" & vbNewLine &
-                  " inner join outr_pesagens_prd op" & vbNewLine &
-                  "    on o.instancia = op.instancia" & vbNewLine &
-                  "   and o.no_pesagem = op.no_pesagem" & vbNewLine &
-                  " inner join cad_produto p" & vbNewLine &
-                  "    on p.cd_produto = op.cd_produto" & vbNewLine &
-                  " inner join deposito dp" & vbNewLine &
-                  "    on dp.cd_deposito = op.cd_origem" & vbNewLine &
-                  " inner join destinatario dt" & vbNewLine &
-                  "    on dt.cd_destinat = op.cd_destino" & vbNewLine &
-                  "   and dt.instancia = op.instancia" & vbNewLine &
-                  " inner join tipo_movimento tm" & vbNewLine &
-                  "    on tm.cd_tp_mov = o.cd_tp_mov" & vbNewLine &
-                  " inner join cad_fornec cf" & vbNewLine &
-                  "    on cf.cd_fornec = o.cd_fornec" & vbNewLine &
-                  "   and cf.instancia = o.instancia" & vbNewLine &
-                  " inner join transportadora tp" & vbNewLine &
-                  "    on tp.instancia = o.instancia" & vbNewLine &
-                  "   and tp.cd_transport = o.cd_transport" & vbNewLine &
-                  "   and o.instancia = '" & vInstLogin & "'" & vbNewLine &
-                  "   and o.zfg_impr_extrato is null" & vbNewLine &
-                  "   and o.fg_status = 'C'" & vbNewLine &
-                  "   and rownum = 1"
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                noPesagem = rs("no_pesagem")
-                noOrdemCarga = rs("no_ordem_car")
-                cdTransacao = rs("tipo_transacao")
-                cdTipoPesagem = rs("fg_tp_pesagem")
-                cdProdutoCant = rs("produto")
-                cdOrigem = rs("deposito")
-                cdDestino = rs("destino")
-                cdTransportadora = rs("transportadora")
-                cdProvedor = rs("fornec")
-                cdCaminhao = rs("caminhao")
-                cdCondutor = rs("motorista")
-                cdReboque1 = rs("reboque_1")
-                cdReboque2 = rs("reboque_2")
-                cdReboque3 = rs("reboque_3")
-                qtPeso1 = rs("qt_peso1")
-                qtPeso2 = rs("qt_peso2")
-                qtPesoLiquido = rs("qt_pesoliq")
-                qtPesoEmbalagem = rs("qt_peso_emb")
-                qtPesoLiquidoSemEmbalagem = (qtPesoLiquido - qtPesoEmbalagem)
-                dtHoraEntrada = rs("hr_entrada")
-                dtHoraSaida = rs("hr_saida")
-                cdUsuario = rs("cd_usuario")
-                deObservacao = rs("observacao")
-                pesagem = rs("pesagem")
-                fgPesagEs = rs("fg_pesag_es")
-            End While
+            Dim sql As New System.Text.StringBuilder
+            sql.Clear()
+            sql.AppendLine("select o.instancia,lpad(o.no_pesagem,10,0) no_pesagem, o.no_pesagem pesagem,")
+            sql.AppendLine("       o.hr_entrada,o.hr_saida,o.fg_pesag_es,")
+            sql.AppendLine("       tm.cd_tp_mov || '-' || tm.de_tp_mov tipo_transacao,")
+            sql.AppendLine("       case")
+            sql.AppendLine("         when o.fg_tp_pesag = 'P' then")
+            sql.AppendLine("          'P - Prod.Acabados'")
+            sql.AppendLine("         when o.fg_tp_pesag = 'A' then")
+            sql.AppendLine("          'A - Açúcar'")
+            sql.AppendLine("         when o.fg_tp_pesag = 'T' then")
+            sql.AppendLine("          'T - Insumos-Resíduos'")
+            sql.AppendLine("         when o.fg_tp_pesag = 'M' then")
+            sql.AppendLine("          'M - Mudas de Cana'")
+            sql.AppendLine("         when o.fg_tp_pesag = 'O' then")
+            sql.AppendLine("          'O - Outros'")
+            sql.AppendLine("       end fg_tp_pesagem,")
+            sql.AppendLine("       op.cd_origem || ' - ' || dp.de_deposito deposito,")
+            sql.AppendLine("       op.cd_destino || ' - ' || dt.de_destinat destino,")
+            sql.AppendLine("       o.cd_fornec || '-' || cf.de_fornec fornec,")
+            sql.AppendLine("       o.cd_transport || '-' || tp.de_transport transportadora,")
+            sql.AppendLine("       o.caminhao,o.motorista,")
+            sql.AppendLine("       nvl(o.reboque,0) reboque_1,")
+            sql.AppendLine("       nvl(o.reboque_2,0) reboque_2,")
+            sql.AppendLine("       nvl(o.reboque_3,0) reboque_3,")
+            sql.AppendLine("       o.cd_produto || '-' || p.de_produto produto,")
+            sql.AppendLine("       op.qt_produto,o.qt_peso1,o.qt_peso2,o.qt_pesoliq,")
+            sql.AppendLine("       o.qt_peso_emb,nvl(o.no_ordem_car,' ') no_ordem_car,nvl(o.de_observacao,' ') observacao,o.cd_usuario")
+            sql.AppendLine("  from outr_pesagens o")
+            sql.AppendLine(" inner join outr_pesagens_prd op")
+            sql.AppendLine("    on o.instancia = op.instancia")
+            sql.AppendLine("   and o.no_pesagem = op.no_pesagem")
+            sql.AppendLine(" inner join cad_produto p")
+            sql.AppendLine("    on p.cd_produto = op.cd_produto")
+            sql.AppendLine(" inner join deposito dp")
+            sql.AppendLine("    on dp.cd_deposito = op.cd_origem")
+            sql.AppendLine(" inner join destinatario dt")
+            sql.AppendLine("    on dt.cd_destinat = op.cd_destino")
+            sql.AppendLine("   and dt.instancia = op.instancia")
+            sql.AppendLine(" inner join tipo_movimento tm")
+            sql.AppendLine("    on tm.cd_tp_mov = o.cd_tp_mov")
+            sql.AppendLine(" inner join cad_fornec cf")
+            sql.AppendLine("    on cf.cd_fornec = o.cd_fornec")
+            sql.AppendLine("   and cf.instancia = o.instancia")
+            sql.AppendLine(" inner join transportadora tp")
+            sql.AppendLine("    on tp.instancia = o.instancia")
+            sql.AppendLine("   and tp.cd_transport = o.cd_transport")
+            sql.AppendLine("   and o.instancia = '" & vInstLogin & "'")
+            sql.AppendLine("   and o.zfg_impr_extrato is null")
+            sql.AppendLine("   and o.fg_status = 'C'")
+            sql.AppendLine("   and rownum = 1")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        noPesagem = rs("no_pesagem")
+                        noOrdemCarga = rs("no_ordem_car")
+                        cdTransacao = rs("tipo_transacao")
+                        cdTipoPesagem = rs("fg_tp_pesagem")
+                        cdProdutoCant = rs("produto")
+                        cdOrigem = rs("deposito")
+                        cdDestino = rs("destino")
+                        cdTransportadora = rs("transportadora")
+                        cdProvedor = rs("fornec")
+                        cdCaminhao = rs("caminhao")
+                        cdCondutor = rs("motorista")
+                        cdReboque1 = rs("reboque_1")
+                        cdReboque2 = rs("reboque_2")
+                        cdReboque3 = rs("reboque_3")
+                        qtPeso1 = rs("qt_peso1")
+                        qtPeso2 = rs("qt_peso2")
+                        qtPesoLiquido = rs("qt_pesoliq")
+                        qtPesoEmbalagem = rs("qt_peso_emb")
+                        qtPesoLiquidoSemEmbalagem = (qtPesoLiquido - qtPesoEmbalagem)
+                        dtHoraEntrada = rs("hr_entrada")
+                        dtHoraSaida = rs("hr_saida")
+                        cdUsuario = rs("cd_usuario")
+                        deObservacao = rs("observacao")
+                        pesagem = rs("pesagem")
+                        fgPesagEs = rs("fg_pesag_es")
+                    End While
+                End Using
+            End Using
 
             nStringProduto = Len(cdProdutoCant)
             strTextoProduto = cdProdutoCant
@@ -335,15 +339,15 @@ Public Class frmReimpressao
 
     Private Sub AtualizaOutrPesagens(noPesagem)
         Try
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "update outr_pesagens" & vbNewLine &
-                  "set zfg_impr_extrato = 'S'" & vbNewLine &
-                  "where instancia = '" & vInstLogin & "'" & vbNewLine &
-                  "  and no_pesagem = " & noPesagem & ""
-            rs = fCmd(sql).ExecuteReader
-            fCmd(sql).Dispose()
-            rs.Close()
+            Dim sql As New System.Text.StringBuilder
+            sql.Clear()
+            sql.AppendLine("update outr_pesagens")
+            sql.AppendLine("set zfg_impr_extrato = 'S'")
+            sql.AppendLine("where instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and no_pesagem = " & noPesagem & "")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                cmd.ExecuteNonQuery()
+            End Using
         Catch ex As Exception
             vGlobal.vMensangem = ex.ToString
             frmMensagem.Show()
@@ -354,17 +358,18 @@ Public Class frmReimpressao
     Private Function fVerificaImpressao() As Boolean
         Try
             Dim resultado As String = Nothing
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql = "select * from outr_pesagens o" & vbNewLine &
-                  "where o.zfg_impr_extrato = 'S'" & vbNewLine &
-                  "  and o.instancia = '001'"
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                resultado = rs("instancia")
-            End While
-            fCmd(sql).Dispose()
-            rs.Close()
+            Dim sql As New System.Text.StringBuilder
+            sql.Clear()
+            sql.AppendLine("select * from outr_pesagens o")
+            sql.AppendLine("where o.zfg_impr_extrato = 'S'")
+            sql.AppendLine("  and o.instancia = '001'")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        resultado = rs("instancia")
+                    End While
+                End Using
+            End Using
             If resultado <> Nothing Then
                 Return True
             ElseIf resultado = Nothing Then

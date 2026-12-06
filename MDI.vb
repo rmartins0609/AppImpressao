@@ -86,20 +86,21 @@ Module MDI
     Public Function FBuscaRemito(OdemCarga) As String
         Try
             Dim result As String
-            Dim sql As String
-            Dim rs As OracleDataReader
-            sql += "select nvl(no_remito,0) remito from SYN_INT_PIMS_093m" & vbNewLine
-            sql += "where instancia = '" & vInstLogin & "'" & vbNewLine
-            sql += "  and cd_ordem_car = " & OdemCarga & ""
+            Dim sql As New StringBuilder
+            sql.Clear()
+            sql.AppendLine("select nvl(no_remito,0) remito from SYN_INT_PIMS_093m")
+            sql.AppendLine("where instancia = '" & vInstLogin & "'")
+            sql.AppendLine("  and cd_ordem_car = " & OdemCarga & "")
             fGravaLog("*** Busca Remito ***", "LOG_DEBUG")
-            fGravaLog(sql, "LOG_DEBUG")
-            rs = fCmd(sql).ExecuteReader
-            While rs.Read
-                result = rs("remito")
-            End While
-            fGravaLog(result, "LOG_DEBUG")
-            fCmd(sql).Dispose()
-            rs.Close()
+            fGravaLog(sql.ToString, "LOG_DEBUG")
+            Using cmd As OracleCommand = fCmd(sql.ToString)
+                Using rs As OracleDataReader = cmd.ExecuteReader
+                    While rs.Read
+                        result = rs("remito")
+                    End While
+                    fGravaLog(result, "LOG_DEBUG")
+                End Using
+            End Using
             Return result
         Catch ex As Exception
             MsgBox("FBuscaRemito>>" & ex.ToString, MsgBoxStyle.Critical, "Error")
